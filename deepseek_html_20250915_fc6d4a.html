@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Крестики-нолики онлайн</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #6e8efb, #a777e3);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background-color: rgba(255, 255, 255, 0.9);
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            padding: 30px;
+            max-width: 500px;
+            width: 100%;
+            text-align: center;
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 2.5rem;
+        }
+        
+        .game-info {
+            margin-bottom: 20px;
+            font-size: 1.2rem;
+            color: #555;
+        }
+        
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-gap: 10px;
+            margin: 0 auto 25px;
+            max-width: 300px;
+        }
+        
+        .cell {
+            width: 90px;
+            height: 90px;
+            background-color: #f8f9fa;
+            border-radius: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 2.5rem;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+        }
+        
+        .cell:hover {
+            background-color: #e9ecef;
+            transform: translateY(-3px);
+        }
+        
+        .cell.x {
+            color: #ff6b6b;
+        }
+        
+        .cell.o {
+            color: #339af0;
+        }
+        
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        button {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 50px;
+            background: linear-gradient(135deg, #6e8efb, #a777e3);
+            color: white;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+        }
+        
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        .message {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #495057;
+            margin-top: 15px;
+            min-height: 30px;
+        }
+        
+        .win {
+            color: #20c997;
+            font-size: 1.4rem;
+        }
+        
+        .mode-selector {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .mode-btn {
+            padding: 10px 20px;
+            background-color: #e9ecef;
+            color: #495057;
+        }
+        
+        .mode-btn.active {
+            background: linear-gradient(135deg, #6e8efb, #a777e3);
+            color: white;
+        }
+        
+        @media (max-width: 480px) {
+            .container {
+                padding: 20px;
+            }
+            
+            .cell {
+                width: 80px;
+                height: 80px;
+                font-size: 2rem;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Крестики-Нолики</h1>
+        
+        <div class="mode-selector">
+            <button class="mode-btn active" id="two-players">Два игрока</button>
+            <button class="mode-btn" id="vs-computer">Противо компьютера</button>
+        </div>
+        
+        <div class="game-info">Сейчас ходит: <span id="current-player">X</span></div>
+        
+        <div class="game-board" id="board">
+            <div class="cell" data-cell-index="0"></div>
+            <div class="cell" data-cell-index="1"></div>
+            <div class="cell" data-cell-index="2"></div>
+            <div class="cell" data-cell-index="3"></div>
+            <div class="cell" data-cell-index="4"></div>
+            <div class="cell" data-cell-index="5"></div>
+            <div class="cell" data-cell-index="6"></div>
+            <div class="cell" data-cell-index="7"></div>
+            <div class="cell" data-cell-index="8"></div>
+        </div>
+        
+        <div class="controls">
+            <button id="restart-btn">Новая игра</button>
+        </div>
+        
+        <div class="message" id="message"></div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Элементы DOM
+            const cells = document.querySelectorAll('.cell');
+            const currentPlayerElement = document.getElementById('current-player');
+            const messageElement = document.getElementById('message');
+            const restartButton = document.getElementById('restart-btn');
+            const twoPlayersMode = document.getElementById('two-players');
+            const vsComputerMode = document.getElementById('vs-computer');
+            
+            // Переменные игры
+            let currentPlayer = 'X';
+            let gameBoard = ['', '', '', '', '', '', '', '', ''];
+            let gameActive = true;
+            let vsComputer = false;
+            
+            // Возможные выигрышные комбинации
+            const winPatterns = [
+                [0, 1, 2], [3, 4, 5], [6, 7, 8], // горизонтальные
+                [0, 3, 6], [1, 4, 7], [2, 5, 8], // вертикальные
+                [0, 4, 8], [2, 4, 6]             // диагональные
+            ];
+            
+            // Обработчик клика по ячейке
+            function handleCellClick(e) {
+                const cell = e.target;
+                const cellIndex = parseInt(cell.getAttribute('data-cell-index'));
+                
+                // Проверяем, можно ли сделать ход
+                if (gameBoard[cellIndex] !== '' || !gameActive) return;
+                
+                // Делаем ход
+                makeMove(cellIndex);
+                
+                // Если играем против компьютера и игра продолжается
+                if (vsComputer && gameActive && currentPlayer === 'O') {
+                    setTimeout(makeComputerMove, 500);
+                }
+            }
+            
+            // Сделать ход
+            function makeMove(cellIndex) {
+                gameBoard[cellIndex] = currentPlayer;
+                cells[cellIndex].textContent = currentPlayer;
+                cells[cellIndex].classList.add(currentPlayer.toLowerCase());
+                
+                // Проверяем победу или ничью
+                if (checkWin()) {
+                    endGame(false);
+                    messageElement.textContent = `Игрок ${currentPlayer} победил!`;
+                    messageElement.classList.add('win');
+                } else if (isDraw()) {
+                    endGame(false);
+                    messageElement.textContent = 'Ничья!';
+                } else {
+                    // Меняем игрока
+                    currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+                    currentPlayerElement.textContent = currentPlayer;
+                }
+            }
+            
+            // Ход компьютера
+            function makeComputerMove() {
+                if (!gameActive) return;
+                
+                // Простая AI: случайный ход
+                let emptyCells = [];
+                for (let i = 0; i < gameBoard.length; i++) {
+                    if (gameBoard[i] === '') {
+                        emptyCells.push(i);
+                    }
+                }
+                
+                if (emptyCells.length > 0) {
+                    const randomIndex = Math.floor(Math.random() * emptyCells.length);
+                    makeMove(emptyCells[randomIndex]);
+                }
+            }
+            
+            // Проверка победы
+            function checkWin() {
+                for (const pattern of winPatterns) {
+                    const [a, b, c] = pattern;
+                    if (gameBoard[a] && gameBoard[a] === gameBoard[b] && gameBoard[a] === gameBoard[c]) {
+                        // Подсвечиваем выигрышную комбинацию
+                        cells[a].style.backgroundColor = '#d8f5e2';
+                        cells[b].style.backgroundColor = '#d8f5e2';
+                        cells[c].style.backgroundColor = '#d8f5e2';
+                        return true;
+                    }
+                }
+                return false;
+            }
+            
+            // Проверка ничьи
+            function isDraw() {
+                return !gameBoard.includes('');
+            }
+            
+            // Завершение игры
+            function endGame() {
+                gameActive = false;
+            }
+            
+            // Перезапуск игры
+            function restartGame() {
+                gameBoard = ['', '', '', '', '', '', '', '', ''];
+                gameActive = true;
+                currentPlayer = 'X';
+                currentPlayerElement.textContent = currentPlayer;
+                messageElement.textContent = '';
+                messageElement.classList.remove('win');
+                
+                cells.forEach(cell => {
+                    cell.textContent = '';
+                    cell.classList.remove('x', 'o');
+                    cell.style.backgroundColor = '';
+                });
+            }
+            
+            // Установка режима игры
+            function setGameMode(mode) {
+                vsComputer = (mode === 'computer');
+                twoPlayersMode.classList.toggle('active', !vsComputer);
+                vsComputerMode.classList.toggle('active', vsComputer);
+                restartGame();
+            }
+            
+            // Назначение обработчиков событий
+            cells.forEach(cell => cell.addEventListener('click', handleCellClick));
+            restartButton.addEventListener('click', restartGame);
+            twoPlayersMode.addEventListener('click', () => setGameMode('two-players'));
+            vsComputerMode.addEventListener('click', () => setGameMode('computer'));
+        });
+    </script>
+</body>
+</html>
